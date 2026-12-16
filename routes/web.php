@@ -16,6 +16,9 @@ Route::post('/login', [GuestPageController::class, 'submitLogin'])->name('login.
 Route::get('/register', [GuestPageController::class, 'showRegister'])->name('register');
 Route::post('/register', [GuestPageController::class, 'submitRegister'])->name('register.submit');
 
+Route::get('/forgot-password', [GuestPageController::class, 'showForgotPassword'])->name('password.request');
+Route::post('/forgot-password', [GuestPageController::class, 'resetPassword'])->name('password.update');
+
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [MemberDashboardController::class, 'index'])->name('dashboard');
     Route::put('/dashboard/profile', [MemberDashboardController::class, 'updateProfile'])->name('dashboard.profile.update');

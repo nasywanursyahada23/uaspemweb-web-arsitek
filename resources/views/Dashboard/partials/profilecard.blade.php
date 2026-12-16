@@ -7,15 +7,45 @@
         ->implode('');
 @endphp
 
-<div class="bg-[#151515] border border-white/10 p-6 flex flex-col justify-between space-y-6">
+<style>
+    .profile-card-anim {
+        transition: border-color 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .profile-card-anim:hover {
+        border-color: rgba(255, 255, 255, 0.22);
+        transform: translateY(-2px);
+    }
+
+    .profile-avatar-anim {
+        transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, background-color 200ms ease;
+    }
+
+    .profile-card-anim:hover .profile-avatar-anim {
+        transform: scale(1.04);
+        border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .profile-stat-anim {
+        transition: border-color 200ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+    }
+
+    .profile-stat-anim:hover {
+        border-color: rgba(255, 255, 255, 0.25);
+        background-color: #141414;
+        transform: translateY(-1px);
+    }
+</style>
+
+<div class="profile-card-anim bg-[#151515] border border-white/10 p-6 flex flex-col justify-between space-y-6">
     <div class="space-y-4">
         <div class="flex items-center gap-4">
             @if ($hasPhoto)
                 <img src="{{ asset($user->photo) }}"
                      alt="Foto {{ $user->name }}"
-                     class="h-16 w-16 rounded-full object-cover border border-white/25 shrink-0">
+                     class="profile-avatar-anim h-16 w-16 rounded-full object-cover border border-white/25 shrink-0">
             @else
-                <div class="h-16 w-16 rounded-full bg-white/10 border border-white/25 flex items-center justify-center text-base font-semibold text-white shrink-0">
+                <div class="profile-avatar-anim h-16 w-16 rounded-full bg-white/10 border border-white/25 flex items-center justify-center text-base font-semibold text-white shrink-0">
                     {{ $initials ?: 'MB' }}
                 </div>
             @endif
@@ -38,11 +68,11 @@
     </div>
 
     <div class="grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-center">
-        <div class="bg-[#101010] border border-white/10 p-3">
+        <div class="profile-stat-anim bg-[#101010] border border-white/10 p-3">
             <div class="text-xl font-semibold text-white">{{ $projects->count() }}</div>
             <div class="text-[10px] tracking-[0.16em] uppercase text-neutral-400 mt-0.5">Karya Saya</div>
         </div>
-        <div class="bg-[#101010] border border-white/10 p-3">
+        <div class="profile-stat-anim bg-[#101010] border border-white/10 p-3">
             <div class="text-xl font-semibold text-white">{{ $articles->count() }}</div>
             <div class="text-[10px] tracking-[0.16em] uppercase text-neutral-400 mt-0.5">Artikel Saya</div>
         </div>

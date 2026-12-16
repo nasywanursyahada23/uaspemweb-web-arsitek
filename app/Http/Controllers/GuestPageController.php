@@ -107,6 +107,52 @@ class GuestPageController extends Controller
             ]);
     }
 
+    public function showForgotPassword()
+    {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
+        return view('auth.forgot-password');
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $validated = $request->validate([
+            'email'              => ['required', 'regex:/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/'],
+            'npm'                => ['required', 'string'],
+            'password'           => ['required', 'string', 'min:6', 'confirmed'],
+        ], [
+            'email.required'     => 'Email wajib diisi.',
+            'email.regex'        => 'Format email harus menggunakan pola xxx@xxx.xxx.',
+            'npm.required'       => 'NPM wajib diisi untuk verifikasi akun.',
+            'password.required'  => 'Password baru wajib diisi.',
+            'password.min'       => 'Password baru minimal 6 karakter.',
+            'password.confirmed' => 'Konfirmasi password baru harus sama.',
+        ]);
+
+        $user = User::where('email', trim($validated['email']))
+            ->where('npm', trim($validated['npm']))
+            ->first();
+
+        if (!$user) {
+            return back()
+                ->withInput($request->only('email', 'npm'))
+                ->withErrors([
+                    'email' => 'Kombinasi Email dan NPM tidak ditemukan pada data anggota.',
+                ]);
+        }
+
+        $user->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return redirect()
+            ->route('login')
+            ->withInput(['email' => $user->email])
+            ->with('register_success', 'Kata sandi untuk akun ' . $user->email . ' berhasil diperbarui. Silakan login menggunakan password baru.');
+    }
+
     public function showRegister(Request $request)
     {
         if (!$request->session()->has('errors')) {
@@ -249,10 +295,12 @@ class GuestPageController extends Controller
             'register_temp_photo_name',
         ]);
 
+        Auth::login($user);
+        $request->session()->regenerate();
+
         return redirect()
-            ->route('login')
-            ->withInput(['email' => $user->email])
-            ->with('register_success', 'Registrasi berhasil! Akun dengan NPM ' . $user->npm . ' sudah tersimpan. Silakan login menggunakan email dan password Anda.');
+            ->route('dashboard')
+            ->with('dashboard_success', 'Registrasi berhasil! Selamat datang di Member Dashboard ATELIER LUMIÈRE.');
     }
 
     private function generateCaptchaCode(Request $request): string
