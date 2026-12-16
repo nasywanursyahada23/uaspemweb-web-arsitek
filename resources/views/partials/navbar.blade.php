@@ -1,19 +1,86 @@
+@php
+    $isAdminDashboardPage = request()->routeIs('admin.dashboard') || request()->is('dashboard');
+@endphp
+
+<style>
+    #adminNavbarDrawerBtn {
+        position: relative;
+        overflow: visible;
+        transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                    background-color 200ms ease,
+                    border-color 200ms ease,
+                    color 200ms ease;
+    }
+
+    #adminNavbarDrawerBtn::after {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        opacity: 0;
+        transform: scale(0.92);
+        pointer-events: none;
+    }
+
+    #adminNavbarDrawerBtn.is-clicked {
+        transform: scale(0.9);
+    }
+
+    #adminNavbarDrawerBtn.is-clicked::after {
+        animation: navBurgerPulse 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #adminNavbarDrawerBtn i {
+        display: inline-block;
+        transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #adminNavbarDrawerBtn.is-drawer-open i {
+        transform: rotate(90deg) scale(1.05);
+    }
+
+    @keyframes navBurgerPulse {
+        0% {
+            opacity: 0.75;
+            transform: scale(0.95);
+        }
+        100% {
+            opacity: 0;
+            transform: scale(1.32);
+        }
+    }
+</style>
+
 <header id="site-header"
         class="sticky top-0 z-30 bg-[#0d0d0d]/90 backdrop-blur border-b border-white/10 -translate-y-2 opacity-0 transition-all duration-700 ease-out">
     <div class="w-full max-w-none px-5 sm:px-8 lg:px-10 py-4 flex items-center justify-between gap-4">
-        <a href="{{ route('home') }}" class="flex items-center gap-2.5 group shrink-0">
-            <img src="{{ asset('image/logoweb.png') }}"
-                 alt="Logo ATELIER LUMIÈRE"
-                 class="h-10 sm:h-11 w-auto object-contain transition-transform duration-300 ease-out group-hover:scale-105">
-            <div class="flex flex-col leading-tight">
-                <span class="text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase transition-all duration-300 ease-out group-hover:tracking-[0.25em] group-hover:text-white">
-                    ATELIER LUMIÈRE
-                </span>
-                <span class="text-[9px] tracking-[0.18em] uppercase text-neutral-400 mt-0.5 transition-colors duration-300 group-hover:text-neutral-200">
-                    Himpunan Mahasiswa Arsitektur
-                </span>
-            </div>
-        </a>
+        <div class="flex items-center gap-3 shrink-0">
+            @if ($isAdminDashboardPage)
+                <button type="button"
+                        id="adminNavbarDrawerBtn"
+                        onclick="handleAdminNavbarDrawerClick()"
+                        aria-label="Buka Sidebar Admin"
+                        aria-expanded="false"
+                        class="inline-flex items-center justify-center h-9 w-9 rounded-full border border-white/25 bg-[#151515]/80 text-neutral-200 hover:bg-white hover:text-neutral-950 hover:border-white transition-all duration-200 cursor-pointer">
+                    <i id="adminNavbarDrawerIcon" class="bi bi-list text-lg leading-none"></i>
+                </button>
+            @endif
+
+            <a href="{{ route('home') }}" class="flex items-center gap-2.5 group shrink-0">
+                <img src="{{ asset('image/logoweb.png') }}"
+                     alt="Logo ATELIER LUMIÈRE"
+                     class="h-10 sm:h-11 w-auto object-contain transition-transform duration-300 ease-out group-hover:scale-105">
+                <div class="flex flex-col leading-tight">
+                    <span class="text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase transition-all duration-300 ease-out group-hover:tracking-[0.25em] group-hover:text-white">
+                        ATELIER LUMIÈRE
+                    </span>
+                    <span class="text-[9px] tracking-[0.18em] uppercase text-neutral-400 mt-0.5 transition-colors duration-300 group-hover:text-neutral-200">
+                        Himpunan Mahasiswa Arsitektur
+                    </span>
+                </div>
+            </a>
+        </div>
 
         <nav class="hidden md:flex items-center gap-6 text-[11px] tracking-[0.18em] uppercase text-neutral-300">
             <a href="{{ route('home') }}"
@@ -89,6 +156,36 @@
 </header>
 
 <script>
+    function triggerNavbarBurgerAnimation() {
+        const btn = document.getElementById('adminNavbarDrawerBtn');
+        if (!btn) return;
+        btn.classList.remove('is-clicked');
+        void btn.offsetWidth;
+        btn.classList.add('is-clicked');
+        setTimeout(() => btn.classList.remove('is-clicked'), 380);
+    }
+
+    function syncNavbarBurgerState(isOpen) {
+        const btn = document.getElementById('adminNavbarDrawerBtn');
+        const icon = document.getElementById('adminNavbarDrawerIcon');
+        if (!btn) return;
+
+        btn.classList.toggle('is-drawer-open', isOpen);
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+        if (icon) {
+            icon.classList.toggle('bi-list', !isOpen);
+            icon.classList.toggle('bi-x-lg', isOpen);
+        }
+    }
+
+    function handleAdminNavbarDrawerClick() {
+        triggerNavbarBurgerAnimation();
+        if (typeof toggleAdminDrawer === 'function') {
+            toggleAdminDrawer();
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         const header = document.getElementById('site-header');
         if (!header) return;

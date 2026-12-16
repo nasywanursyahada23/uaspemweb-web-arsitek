@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Member Dashboard — ATELIER LUMIÈRE')
+@section('title', 'ATELIER LUMIÈRE Member Dashboard')
 
 @section('content')
 <style>
@@ -26,7 +26,7 @@
                 ATELIER LUMIÈRE &bull; Profile Keanggotaan
             </p>
             <h1 class="mt-1.5 text-3xl sm:text-4xl font-semibold tracking-tight uppercase text-white">
-                Member Dashboard
+                Dashboard Member
             </h1>
         </div>
 

@@ -1,117 +1,169 @@
 @extends('layouts.app')
 
-@section('title', 'Admin Dashboard — ATELIER LUMIÈRE')
+@section('title', 'ATELIER LUMIÈRE Admin Dashboard')
 
 @section('content')
-<section class="max-w-6xl mx-auto px-5 sm:px-8 py-12 space-y-10">
-    {{-- Header Admin --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-6">
+<style>
+    .btn-press-anim {
+        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease, border-color 200ms ease, color 200ms ease, opacity 200ms ease;
+    }
+
+    .btn-press-anim:hover {
+        transform: translateY(-1px);
+    }
+
+    .btn-press-anim:active,
+    .btn-press-anim.is-clicked {
+        transform: scale(0.97) translateY(0);
+    }
+
+    .dash-field-anim {
+        transition: border-color 200ms ease, transform 200ms ease, background-color 200ms ease;
+    }
+
+    .dash-field-anim:focus {
+        transform: translateY(-1px);
+    }
+
+    .dash-file-input {
+        transition: border-color 200ms ease, transform 200ms ease;
+    }
+
+    .dash-file-input:focus {
+        transform: translateY(-1px);
+    }
+
+    .dash-file-input::file-selector-button,
+    .dash-file-input::-webkit-file-upload-button {
+        background-color: #ffffff;
+        color: #0a0a0a;
+        border: 0;
+        margin-right: 0.75rem;
+        padding: 0.3rem 0.65rem;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
+    }
+
+    .dash-file-input:hover::file-selector-button,
+    .dash-file-input:hover::-webkit-file-upload-button {
+        background-color: #e5e5e5;
+        transform: translateY(-1px);
+    }
+
+    .dash-file-input:active::file-selector-button,
+    .dash-file-input:active::-webkit-file-upload-button {
+        transform: scale(0.96);
+    }
+
+    .dash-card-anim {
+        transition: border-color 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dash-card-anim:hover {
+        border-color: rgba(255, 255, 255, 0.22);
+        transform: translateY(-2px);
+    }
+
+    .dash-thumb-anim {
+        transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dash-card-anim:hover .dash-thumb-anim {
+        transform: scale(1.03);
+    }
+
+    .dash-panel-anim {
+        transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+</style>
+
+@include('Dashboard.partialsadmin.sidebar')
+
+<section class="max-w-6xl mx-auto px-5 sm:px-8 pt-8 sm:pt-10 pb-12 space-y-10">
+    <div class="dash-reveal opacity-0 translate-y-4 transition-all duration-700 ease-out flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-white/10 pb-6"
+         style="transition-delay: 80ms;">
         <div>
             <p class="text-[10px] tracking-[0.22em] uppercase text-neutral-400">
-                ATELIER LUMIÈRE &bull; Panel Pengelola
+                ATELIER LUMIÈRE &bull; Pengelola
             </p>
-            <h1 class="mt-1 text-3xl sm:text-4xl font-semibold tracking-tight uppercase text-white">
-                Admin Dashboard
+            <h1 class="mt-1.5 text-3xl sm:text-4xl font-semibold tracking-tight uppercase text-white">
+                Dashboard Admin
             </h1>
         </div>
 
-        <form action="{{ route('logout') }}" method="POST">
+        <form id="adminLogoutForm" action="{{ route('logout') }}" method="POST">
             @csrf
-            <button type="submit"
-                    class="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-neutral-200 hover:bg-white hover:text-neutral-950 hover:border-white transition cursor-pointer">
+            <button id="adminLogoutBtn"
+                    type="submit"
+                    class="btn-press-anim inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-neutral-200 hover:bg-white hover:text-neutral-950 hover:border-white cursor-pointer">
                 <span>Logout</span>
             </button>
         </form>
     </div>
 
     @if (session('dashboard_success'))
-        <div role="status"
-             class="border border-emerald-400/40 bg-emerald-950/30 text-emerald-200 px-4 py-3 text-xs">
-            {{ session('dashboard_success') }}
+        <div id="dashboardSuccessPopup"
+             role="status"
+             class="fixed inset-0 z-50 flex items-center justify-center px-6 pointer-events-none opacity-0 scale-95 transition-all duration-300 ease-out">
+            <div class="w-full max-w-sm border border-emerald-400/45 bg-[#101815]/95 backdrop-blur-md text-emerald-200 px-5 py-4 text-xs text-center shadow-2xl shadow-black/80 space-y-1">
+                <p class="font-semibold uppercase tracking-[0.14em] text-emerald-200">Berhasil</p>
+                <p class="text-emerald-300">{{ rtrim(ltrim(trim((string) session('dashboard_success')), '.'), '.') }}</p>
+            </div>
         </div>
     @endif
 
-    {{-- Statistik --}}
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="bg-[#151515] border border-white/10 p-4">
-            <div class="text-2xl font-semibold text-white">{{ $stats['total_users'] ?? 0 }}</div>
-            <div class="text-[10px] tracking-[0.16em] uppercase text-neutral-400 mt-1">Total Akun</div>
-        </div>
-        <div class="bg-[#151515] border border-white/10 p-4">
-            <div class="text-2xl font-semibold text-white">{{ $stats['total_members'] ?? 0 }}</div>
-            <div class="text-[10px] tracking-[0.16em] uppercase text-neutral-400 mt-1">Anggota</div>
-        </div>
-        <div class="bg-[#151515] border border-white/10 p-4">
-            <div class="text-2xl font-semibold text-white">{{ $stats['total_projects'] ?? 0 }}</div>
-            <div class="text-[10px] tracking-[0.16em] uppercase text-neutral-400 mt-1">Karya Galeri</div>
-        </div>
-        <div class="bg-[#151515] border border-white/10 p-4">
-            <div class="text-2xl font-semibold text-white">{{ $stats['total_articles'] ?? 0 }}</div>
-            <div class="text-[10px] tracking-[0.16em] uppercase text-neutral-400 mt-1">Artikel</div>
-        </div>
-        <div class="bg-[#151515] border border-white/10 p-4">
-            <div class="text-2xl font-semibold text-white">{{ $stats['total_messages'] ?? 0 }}</div>
-            <div class="text-[10px] tracking-[0.16em] uppercase text-neutral-400 mt-1">Pesan Masuk</div>
-        </div>
-    </div>
+    @php
+        $sessionErr = session('dashboard_error') ?? session('error');
+        $errorMessages = collect($errors->any() ? $errors->all() : [])
+            ->when(!empty($sessionErr), fn ($c) => $c->push($sessionErr))
+            ->map(fn ($msg) => rtrim(ltrim(trim((string) $msg), '.'), '.'))
+            ->filter();
+    @endphp
 
-    {{-- Daftar Anggota Terdaftar --}}
-    <div class="bg-[#151515] border border-white/10 p-6 space-y-4">
-        <h2 class="text-sm font-semibold tracking-[0.18em] uppercase text-white">
-            Daftar Anggota & Akun
-        </h2>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                    <tr class="border-b border-white/10 text-[10px] tracking-[0.16em] uppercase text-neutral-400">
-                        <th class="py-2.5 pr-4">Nama</th>
-                        <th class="py-2.5 pr-4">NPM</th>
-                        <th class="py-2.5 pr-4">Email</th>
-                        <th class="py-2.5 pr-4">Telepon</th>
-                        <th class="py-2.5">Role</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-white/10 text-neutral-200">
-                    @forelse ($users as $itemUser)
-                        <tr>
-                            <td class="py-2.5 pr-4 font-medium text-white">{{ $itemUser->name }}</td>
-                            <td class="py-2.5 pr-4">{{ $itemUser->npm ?? '-' }}</td>
-                            <td class="py-2.5 pr-4">{{ $itemUser->email }}</td>
-                            <td class="py-2.5 pr-4">{{ $itemUser->phone ?? '-' }}</td>
-                            <td class="py-2.5 uppercase text-[10px] tracking-[0.15em]">{{ $itemUser->role }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="py-4 text-neutral-400">Belum ada data akun.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- Pesan Contact Us --}}
-    <div class="bg-[#151515] border border-white/10 p-6 space-y-4">
-        <h2 class="text-sm font-semibold tracking-[0.18em] uppercase text-white">
-            Pesan Masuk (Contact Us)
-        </h2>
-        <div class="space-y-3">
-            @forelse ($messages as $msg)
-                <div class="bg-[#101010] border border-white/10 p-4 space-y-1">
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span class="font-semibold text-white">
-                            {{ $msg->first_name }} {{ $msg->last_name }} &bull; <span class="text-neutral-400 font-normal">{{ $msg->email }}</span>
-                        </span>
-                        <span class="text-[10px] tracking-[0.15em] uppercase px-2 py-0.5 border border-white/15 text-neutral-300">
-                            {{ $msg->topic }}
-                        </span>
-                    </div>
-                    <p class="text-xs text-neutral-300 pt-1">{{ $msg->message }}</p>
+    @if ($errorMessages->isNotEmpty())
+        <div id="dashboardErrorPopup"
+             role="alert"
+             class="fixed inset-0 z-50 flex items-center justify-center px-6 pointer-events-none opacity-0 scale-95 transition-all duration-300 ease-out">
+            <div class="w-full max-w-sm border border-rose-400/45 bg-[#1a1012]/95 backdrop-blur-md text-rose-200 px-5 py-4 text-xs text-center shadow-2xl shadow-black/80 space-y-1.5">
+                <p class="font-semibold uppercase tracking-[0.14em] text-rose-200">Gagal</p>
+                <div class="space-y-0.5 text-rose-300">
+                    @foreach ($errorMessages as $errorText)
+                        <p>{{ $errorText }}</p>
+                    @endforeach
                 </div>
-            @empty
-                <p class="text-xs text-neutral-400">Belum ada pesan masuk.</p>
-            @endforelse
+            </div>
+        </div>
+    @endif
+
+    <div class="space-y-10">
+        <div data-admin-section="overview" class="dash-panel-anim space-y-10">
+            @include('Dashboard.partialsadmin.stats')
+            @include('Dashboard.partialsadmin.chart')
+        </div>
+
+        <div data-admin-section="users" class="dash-panel-anim">
+            @include('Dashboard.partialsadmin.usercrud')
+        </div>
+
+        <div data-admin-section="gallery" class="dash-panel-anim">
+            @include('Dashboard.partialsadmin.galerycrud')
+        </div>
+
+        <div data-admin-section="articles" class="dash-panel-anim">
+            @include('Dashboard.partialsadmin.articlescrud')
+        </div>
+
+        <div data-admin-section="messages" class="dash-panel-anim">
+            @include('Dashboard.partialsadmin.massages')
         </div>
     </div>
 </section>
+
+@push('scripts')
+    @include('Dashboard.partialsadmin.adminscript')
+@endpush
 @endsection

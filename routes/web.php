@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\GuestPageController;
 use App\Http\Controllers\MemberDashboardController;
+use App\Http\Controllers\AdminDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [GuestPageController::class, 'home'])->name('home');
@@ -33,4 +34,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/dashboard/articles', [MemberDashboardController::class, 'storeArticle'])->name('dashboard.articles.store');
     Route::put('/dashboard/articles/{article}', [MemberDashboardController::class, 'updateArticle'])->name('dashboard.articles.update');
     Route::delete('/dashboard/articles/{article}', [MemberDashboardController::class, 'destroyArticle'])->name('dashboard.articles.destroy');
+
+    // CRUD User (khusus admin)
+    Route::post('/dashboard/users', [AdminDashboardController::class, 'storeUser'])->name('admin.users.store');
+    Route::put('/dashboard/users/{user}', [AdminDashboardController::class, 'updateUser'])->name('admin.users.update');
+    Route::delete('/dashboard/users/{user}', [AdminDashboardController::class, 'destroyUser'])->name('admin.users.destroy');
+
 });

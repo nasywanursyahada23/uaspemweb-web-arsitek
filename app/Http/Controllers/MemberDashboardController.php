@@ -3,14 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
-use App\Models\ContactMessage;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
-use Illuminate\Support\Facades\Hash;
 
 class MemberDashboardController extends Controller
 {
@@ -19,27 +17,7 @@ class MemberDashboardController extends Controller
         $user = User::findOrFail(Auth::id());
 
         if ($user->role === 'admin') {
-            $stats = [
-                'total_users'    => User::count(),
-                'total_members'  => User::where('role', 'member')->count(),
-                'total_projects' => Project::count(),
-                'total_articles' => Article::count(),
-                'total_messages' => ContactMessage::count(),
-            ];
-
-            $users = User::latest()->get();
-            $projects = Project::latest()->get();
-            $articles = Article::latest()->get();
-            $messages = ContactMessage::latest()->get();
-
-            return view('dashboard.admin', compact(
-                'user',
-                'stats',
-                'users',
-                'projects',
-                'articles',
-                'messages'
-            ));
+            return app(AdminDashboardController::class)->index();
         }
 
         $projects = Project::where('user_id', $user->id)->latest()->get();
@@ -98,7 +76,7 @@ class MemberDashboardController extends Controller
         }
 
         if (!empty($validated['password'])) {
-            $profileData['password'] = Hash::make($validated['password']);
+            $profileData['password'] = $validated['password'];
         }
 
         $user->update($profileData);
@@ -107,52 +85,53 @@ class MemberDashboardController extends Controller
     }
 
     public function storeProject(Request $request)
-{
-    $user = User::findOrFail(Auth::id());
+    {
+        $user = User::findOrFail(Auth::id());
 
-    $validated = $request->validate([
-        'title'       => ['required', 'string', 'max:150'],
-        'category'    => ['required', 'string', 'max:100'],
-        'location'    => ['nullable', 'string', 'max:255'],
-        'year'        => ['nullable', 'digits:4'],
-        'description' => ['nullable', 'string', 'max:2000'],
-        'image'       => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
-    ], [
-        'title.required'    => 'Judul karya wajib diisi.',
-        'category.required' => 'Kategori karya wajib diisi.',
-        'year.digits'       => 'Tahun harus 4 digit (misalnya 2026).',
-        'image.required'    => 'Gambar karya wajib diunggah.',
-        'image.image'       => 'File karya harus berupa gambar.',
-        'image.mimes'       => 'Format gambar harus JPG, JPEG, PNG, atau WEBP.',
-        'image.max'         => 'Ukuran gambar maksimal 20 MB.',
-    ]);
+        $validated = $request->validate([
+            'title'       => ['required', 'string', 'max:150'],
+            'category'    => ['required', 'string', 'max:100'],
+            'location'    => ['nullable', 'string', 'max:255'],
+            'year'        => ['nullable', 'digits:4'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'image'       => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'],
+        ], [
+            'title.required'    => 'Judul karya wajib diisi.',
+            'category.required' => 'Kategori karya wajib diisi.',
+            'year.digits'       => 'Tahun harus 4 digit (misalnya 2026).',
+            'image.required'    => 'Gambar karya wajib diunggah.',
+            'image.image'       => 'File karya harus berupa gambar.',
+            'image.mimes'       => 'Format gambar harus JPG, JPEG, PNG, atau WEBP.',
+            'image.max'         => 'Ukuran gambar maksimal 20 MB.',
+        ]);
 
-    $imagePath = null;
-    if ($request->hasFile('image') && $request->file('image')->isValid()) {
-        $dir = public_path('image/projects');
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
+        $imagePath = null;
+        if ($request->hasFile('image') && $request->file('image')->isValid()) {
+            $dir = public_path('image/projects');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+
+            $file = $request->file('image');
+            $ext = strtolower((string) $file->getClientOriginalExtension());
+            $filename = time() . '_' . uniqid() . ($ext !== '' ? '.' . $ext : '');
+            $file->move($dir, $filename);
+            $imagePath = 'image/projects/' . $filename;
         }
 
-        $file = $request->file('image');
-        $ext = strtolower((string) $file->getClientOriginalExtension());
-        $filename = time() . '_' . uniqid() . ($ext !== '' ? '.' . $ext : '');
-        $file->move($dir, $filename);
-        $imagePath = 'image/projects/' . $filename;
+        Project::create([
+            'user_id'     => $user->id,
+            'title'       => $validated['title'],
+            'category'    => $validated['category'],
+            'location'    => $validated['location'] ?? '-',
+            'year'        => $validated['year'] ?? date('Y'),
+            'description' => $validated['description'] ?? '',
+            'image'       => $imagePath,
+        ]);
+
+        return back()->with('dashboard_success', 'Karya galeri berhasil ditambahkan.');
     }
 
-    Project::create([
-        'user_id'     => $user->id,
-        'title'       => $validated['title'],
-        'category'    => $validated['category'],
-        'location'    => $validated['location'] ?? '-',
-        'year'        => $validated['year'] ?? date('Y'),
-        'description' => $validated['description'] ?? '',
-        'image'       => $imagePath,
-    ]);
-
-    return back()->with('dashboard_success', 'Karya galeri berhasil ditambahkan.');
-}
     public function updateProject(Request $request, Project $project)
     {
         $user = User::findOrFail(Auth::id());
