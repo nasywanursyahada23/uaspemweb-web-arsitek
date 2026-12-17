@@ -199,13 +199,19 @@ class MemberDashboardController extends Controller
         $validated = $request->validate([
             'title'   => ['required', 'string', 'max:180'],
             'content' => ['required', 'string'],
+            'user_id' => ['nullable', 'integer', 'exists:users,id'],
         ], [
             'title.required'   => 'Judul artikel wajib diisi.',
             'content.required' => 'Isi artikel wajib diisi.',
+            'user_id.exists'   => 'Akun pengunggah yang dipilih tidak ditemukan.',
         ]);
 
+        $authorId = ($user->role === 'admin' && !empty($validated['user_id']))
+            ? (int) $validated['user_id']
+            : (int) $user->id;
+
         Article::create([
-            'user_id' => $user->id,
+            'user_id' => $authorId,
             'title'   => $validated['title'],
             'content' => $validated['content'],
         ]);

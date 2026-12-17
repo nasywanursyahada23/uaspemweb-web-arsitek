@@ -38,14 +38,14 @@
                    class="dash-field-anim bg-[#151515] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-white/50">
             <select name="role"
                     class="dash-field-anim bg-[#151515] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-white/50">
-                <option value="member">member</option>
-                <option value="admin">admin</option>
+                <option value="member">Member</option>
+                <option value="admin">Admin</option>
             </select>
         </div>
         <div class="sm:col-span-2 lg:col-span-3 pt-1">
             <button type="submit"
                     class="btn-press-anim w-full border border-white/35 bg-white text-neutral-950 px-4 py-2 text-[11px] font-semibold tracking-[0.16em] uppercase hover:bg-neutral-200 cursor-pointer">
-                + Tambah Akun
+                 Tambah Akun
             </button>
         </div>
     </form>
@@ -55,6 +55,7 @@
         <table class="w-full text-left border-collapse text-xs">
             <thead>
                 <tr class="border-b border-white/10 text-[10px] tracking-[0.16em] uppercase text-neutral-400">
+                    <th class="py-2.5 pr-3 w-12">No</th>
                     <th class="py-2.5 pr-4">Foto</th>
                     <th class="py-2.5 pr-4">Nama</th>
                     <th class="py-2.5 pr-4">NPM</th>
@@ -74,6 +75,7 @@
                         data-edit-panel="{{ $editUserId }}"
                         data-user-npm="{{ strtolower((string) ($itemUser->npm ?? '')) }}"
                         class="hover:bg-white/[0.02] transition-colors">
+                        <td class="py-2.5 pr-3 text-neutral-400 font-medium">{{ $loop->iteration }}</td>
                         <td class="py-2.5 pr-4">
                             @if (!empty($itemUser->photo))
                                 <img src="{{ asset($itemUser->photo) }}"
@@ -116,7 +118,7 @@
                         </td>
                     </tr>
                     <tr id="{{ $editUserId }}" class="dash-panel-anim hidden bg-[#101010]">
-                        <td colspan="7" class="p-4">
+                        <td colspan="8" class="p-4">
                             <form action="{{ route('admin.users.update', $itemUser) }}" method="POST"
                                   class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                 @csrf
@@ -154,11 +156,11 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="py-4 text-neutral-400">Belum ada data akun</td>
+                        <td colspan="8" class="py-4 text-neutral-400">Belum ada data akun</td>
                     </tr>
                 @endforelse
                 <tr id="adminUserNoMatchRow" class="hidden">
-                    <td colspan="7" class="py-4 text-neutral-400">Tidak ada NPM akun yang cocok</td>
+                    <td colspan="8" class="py-4 text-neutral-400">Tidak ada NPM akun yang cocok</td>
                 </tr>
             </tbody>
         </table>

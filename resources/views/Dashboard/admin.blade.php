@@ -79,7 +79,22 @@
     .dash-panel-anim {
         transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+
+    .admin-header-text-anim {
+        transition: opacity 320ms cubic-bezier(0.25, 0.8, 0.25, 1), transform 360ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .admin-header-text-anim.is-text-swapping {
+        opacity: 0;
+        transform: translateY(4px);
+    }
 </style>
+
+@php
+    $forceContactSection = session('active_admin_section') === 'messages'
+        || session()->has('replied_message_id')
+        || $errors->has('admin_reply');
+@endphp
 
 @include('Dashboard.partialsadmin.sidebar')
 
@@ -87,11 +102,13 @@
     <div class="dash-reveal opacity-0 translate-y-4 transition-all duration-700 ease-out flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-white/10 pb-6"
          style="transition-delay: 80ms;">
         <div>
-            <p class="text-[10px] tracking-[0.22em] uppercase text-neutral-400">
+            <p id="adminPageSubtitle"
+               class="admin-header-text-anim text-[10px] tracking-[0.22em] uppercase text-neutral-400">
                 ATELIER LUMIÈRE &bull; Pengelola
             </p>
-            <h1 class="mt-1.5 text-3xl sm:text-4xl font-semibold tracking-tight uppercase text-white">
-                Dashboard Admin
+            <h1 id="adminPageTitle"
+                class="admin-header-text-anim mt-1.5 text-3xl sm:text-4xl font-semibold tracking-tight uppercase text-white">
+                {{ $forceContactSection ? 'Contact Us' : 'Dashboard Admin' }}
             </h1>
         </div>
 
@@ -140,28 +157,52 @@
     @endif
 
     <div class="space-y-10">
-        <div data-admin-section="overview" class="dash-panel-anim space-y-10">
+        <div data-admin-section="overview" class="dash-panel-anim space-y-10 {{ $forceContactSection ? 'hidden' : '' }}">
             @include('Dashboard.partialsadmin.stats')
             @include('Dashboard.partialsadmin.chart')
         </div>
 
-        <div data-admin-section="users" class="dash-panel-anim">
+        <div data-admin-section="users" class="dash-panel-anim {{ $forceContactSection ? 'hidden' : '' }}">
             @include('Dashboard.partialsadmin.usercrud')
         </div>
 
-        <div data-admin-section="gallery" class="dash-panel-anim">
+        <div data-admin-section="gallery" class="dash-panel-anim {{ $forceContactSection ? 'hidden' : '' }}">
             @include('Dashboard.partialsadmin.galerycrud')
         </div>
 
-        <div data-admin-section="articles" class="dash-panel-anim">
+        <div data-admin-section="articles" class="dash-panel-anim {{ $forceContactSection ? 'hidden' : '' }}">
             @include('Dashboard.partialsadmin.articlescrud')
         </div>
 
-        <div data-admin-section="messages" class="dash-panel-anim">
+        <div data-admin-section="messages" class="dash-panel-anim {{ !$forceContactSection ? 'hidden' : '' }}">
             @include('Dashboard.partialsadmin.massages')
         </div>
     </div>
 </section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const shouldLockMessages = @json($forceContactSection) || window.location.hash === '#adminContactModule';
+    if (!shouldLockMessages) return;
+
+    document.querySelectorAll('[data-admin-section]').forEach((section) => {
+        const isMessages = section.getAttribute('data-admin-section') === 'messages';
+        section.classList.toggle('hidden', !isMessages);
+    });
+
+    const titleEl = document.getElementById('adminPageTitle');
+    if (titleEl) {
+        titleEl.textContent = 'Contact Us';
+    }
+
+    const contactModule = document.getElementById('adminContactModule');
+    if (contactModule) {
+        setTimeout(() => {
+            contactModule.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+    }
+});
+</script>
 
 @push('scripts')
     @include('Dashboard.partialsadmin.adminscript')

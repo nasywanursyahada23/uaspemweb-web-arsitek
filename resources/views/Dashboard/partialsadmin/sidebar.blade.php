@@ -57,7 +57,7 @@
                      class="h-8 w-8 rounded-full object-contain border border-white/15 bg-[#101010] p-1 shrink-0">
                 <div class="min-w-0">
                     <p class="text-[10px] tracking-[0.22em] uppercase text-neutral-400 truncate">ATELIER LUMIÈRE</p>
-                    <h2 class="mt-0.5 text-xs font-semibold tracking-[0.16em] uppercase text-white truncate">Navigasi Admin</h2>
+                    <h2 class="mt-0.5 text-xs font-semibold tracking-[0.16em] uppercase text-white truncate">Panel Admin</h2>
                 </div>
             </div>
             <button type="button"
@@ -101,7 +101,7 @@
                     data-admin-tab="messages"
                     onclick="switchAdminSection('messages'); closeAdminDrawer();"
                     class="admin-nav-btn sidebar-menu-item w-full flex items-center px-3 py-2 text-left text-[11px] tracking-[0.14em] uppercase border border-transparent text-neutral-300 hover:bg-white/[0.04] hover:text-white cursor-pointer">
-                <span>Pesan Contact Us</span>
+                <span>Kelola Contact Us</span>
             </button>
         </nav>
     </div>

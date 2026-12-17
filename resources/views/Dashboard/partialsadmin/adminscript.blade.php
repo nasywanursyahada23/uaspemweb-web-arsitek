@@ -27,6 +27,8 @@ const ADMIN_SECTION_HEADERS = {
     },
 };
 
+let adminHeaderSwapTimer = null;
+
 function updateAdminPageHeader(sectionKey = 'all', instant = false) {
     const titleEl = document.getElementById('adminPageTitle');
     const subtitleEl = document.getElementById('adminPageSubtitle');
@@ -34,24 +36,37 @@ function updateAdminPageHeader(sectionKey = 'all', instant = false) {
 
     document.title = meta.pageTitle;
 
+    if (adminHeaderSwapTimer) {
+        clearTimeout(adminHeaderSwapTimer);
+        adminHeaderSwapTimer = null;
+    }
+
     if (instant) {
-        if (subtitleEl) subtitleEl.textContent = meta.subtitle;
-        if (titleEl) titleEl.textContent = meta.title;
+        if (subtitleEl) {
+            subtitleEl.textContent = meta.subtitle;
+            subtitleEl.classList.remove('is-text-swapping');
+        }
+        if (titleEl) {
+            titleEl.textContent = meta.title;
+            titleEl.classList.remove('is-text-swapping');
+        }
         return;
     }
 
     [titleEl, subtitleEl].forEach((el) => {
-        if (el) el.classList.add('opacity-0');
+        if (el) el.classList.add('is-text-swapping');
     });
 
-    setTimeout(() => {
+    adminHeaderSwapTimer = setTimeout(() => {
         if (subtitleEl) subtitleEl.textContent = meta.subtitle;
         if (titleEl) titleEl.textContent = meta.title;
 
-        [titleEl, subtitleEl].forEach((el) => {
-            if (el) el.classList.remove('opacity-0');
+        requestAnimationFrame(() => {
+            [titleEl, subtitleEl].forEach((el) => {
+                if (el) el.classList.remove('is-text-swapping');
+            });
         });
-    }, 90);
+    }, 180);
 }
 
 function toggleEditPanel(id, forceState = null) {
@@ -125,17 +140,18 @@ function animateDashboardBars() {
 }
 
 function switchAdminSection(sectionKey = 'all', instantHeader = false) {
+    const validSection = ADMIN_SECTION_HEADERS[sectionKey] ? sectionKey : 'all';
     const sections = document.querySelectorAll('[data-admin-section]');
     const buttons = document.querySelectorAll('.admin-nav-btn');
 
     sections.forEach((sec) => {
         const key = sec.getAttribute('data-admin-section');
-        const shouldShow = sectionKey === 'all' || key === sectionKey;
+        const shouldShow = validSection === 'all' || key === validSection;
         sec.classList.toggle('hidden', !shouldShow);
     });
 
     buttons.forEach((btn) => {
-        const isActive = btn.getAttribute('data-admin-tab') === sectionKey;
+        const isActive = btn.getAttribute('data-admin-tab') === validSection;
         btn.classList.toggle('is-active-tab', isActive);
         btn.classList.toggle('border-white/35', isActive);
         btn.classList.toggle('bg-white', isActive);
@@ -148,11 +164,25 @@ function switchAdminSection(sectionKey = 'all', instantHeader = false) {
         btn.classList.toggle('hover:text-white', !isActive);
     });
 
-    updateAdminPageHeader(sectionKey, instantHeader);
+    updateAdminPageHeader(validSection, instantHeader);
 
-    if (sectionKey === 'all') {
+    if (validSection === 'all') {
         animateDashboardBars();
     }
+}
+
+function resolveInitialAdminSection() {
+    const hasContactReplyAction = @json(
+        session('active_admin_section') === 'messages' ||
+        session()->has('replied_message_id') ||
+        $errors->has('admin_reply')
+    );
+
+    if (hasContactReplyAction) {
+        return 'messages';
+    }
+
+    return 'all';
 }
 
 document.addEventListener('keydown', function (e) {
@@ -162,7 +192,29 @@ document.addEventListener('keydown', function (e) {
 });
 
 document.addEventListener('DOMContentLoaded', function () {
-    switchAdminSection('all', true);
+    const initialSection = resolveInitialAdminSection();
+    const shouldScrollToContact = @json(
+        session('active_admin_section') === 'messages' ||
+        session()->has('replied_message_id') ||
+        $errors->has('admin_reply')
+    );
+
+    switchAdminSection(initialSection, true);
+
+    if (shouldScrollToContact && initialSection === 'messages') {
+        const repliedId = @json(session('replied_message_id'));
+        const focusEl = repliedId
+            ? (document.getElementById(`contact-msg-card-${repliedId}`) || document.getElementById('adminContactModule'))
+            : document.getElementById('adminContactModule');
+
+        if (focusEl) {
+            setTimeout(() => {
+                focusEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 120);
+        }
+    } else {
+        window.scrollTo(0, 0);
+    }
 
     requestAnimationFrame(() => {
         document.querySelectorAll('.dash-reveal').forEach((el) => {

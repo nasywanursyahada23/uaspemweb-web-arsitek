@@ -6,14 +6,20 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContactMessage extends Model
 {
-    protected $table = 'contact_messages';
-
     protected $fillable = [
-        'topic',
         'first_name',
         'last_name',
         'email',
-        'phone',
+        'topic',
         'message',
+        'admin_reply',
+        'replied_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'replied_at' => 'datetime',
+        ];
+    }
 }

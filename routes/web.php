@@ -1,8 +1,8 @@
 <?php
 
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\GuestPageController;
 use App\Http\Controllers\MemberDashboardController;
-use App\Http\Controllers\AdminDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [GuestPageController::class, 'home'])->name('home');
@@ -40,4 +40,9 @@ Route::middleware('auth')->group(function () {
     Route::put('/dashboard/users/{user}', [AdminDashboardController::class, 'updateUser'])->name('admin.users.update');
     Route::delete('/dashboard/users/{user}', [AdminDashboardController::class, 'destroyUser'])->name('admin.users.destroy');
 
+    // CRUD Balasan Pesan Contact Us (khusus admin)
+    Route::put('/dashboard/messages/{message}/reply', [AdminDashboardController::class, 'replyMessage'])
+        ->name('dashboard.messages.reply');
+    Route::delete('/dashboard/messages/{message}/reply', [AdminDashboardController::class, 'destroyReply'])
+        ->name('dashboard.messages.reply.destroy');
 });

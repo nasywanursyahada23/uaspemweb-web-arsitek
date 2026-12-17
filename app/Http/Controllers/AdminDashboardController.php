@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
@@ -37,9 +38,112 @@ class AdminDashboardController extends Controller
         ];
 
         $users = User::latest()->get();
-        $projects = Project::latest()->get();
-        $articles = Article::latest()->get();
+
+        $projectQuery = Project::latest();
+        if (method_exists(Project::class, 'user')) {
+            $projectQuery->with('user');
+        }
+        $projects = $projectQuery->get();
+
+        $articleQuery = Article::latest();
+        if (method_exists(Article::class, 'user')) {
+            $articleQuery->with('user');
+        }
+        $articles = $articleQuery->get();
+
         $messages = ContactMessage::latest()->get();
+
+        $months = collect(range(5, 0))->map(function ($monthsAgo) {
+            $date = now()->subMonths($monthsAgo);
+
+            return [
+                'key'   => $date->format('Y-m'),
+                'label' => $date->translatedFormat('M Y'),
+            ];
+        });
+
+        $countByMonth = function ($collection) {
+            return collect($collection)
+                ->filter(fn ($row) => !empty($row->created_at))
+                ->groupBy(fn ($row) => Carbon::parse($row->created_at)->format('Y-m'))
+                ->map->count();
+        };
+
+        $usersByMonth    = $countByMonth($users);
+        $membersByMonth  = $countByMonth($users->where('role', 'member'));
+        $projectsByMonth = $countByMonth($projects);
+        $articlesByMonth = $countByMonth($articles);
+        $messagesByMonth = $countByMonth($messages);
+
+        $buildSeries = function ($monthList) use (
+            $usersByMonth,
+            $membersByMonth,
+            $projectsByMonth,
+            $articlesByMonth,
+            $messagesByMonth
+        ) {
+            return $monthList->map(function ($m) use (
+                $usersByMonth,
+                $membersByMonth,
+                $projectsByMonth,
+                $articlesByMonth,
+                $messagesByMonth
+            ) {
+                $key = $m['key'];
+
+                return [
+                    'label'    => $m['label'],
+                    'users'    => (int) ($usersByMonth[$key] ?? 0),
+                    'members'  => (int) ($membersByMonth[$key] ?? 0),
+                    'projects' => (int) ($projectsByMonth[$key] ?? 0),
+                    'articles' => (int) ($articlesByMonth[$key] ?? 0),
+                    'messages' => (int) ($messagesByMonth[$key] ?? 0),
+                ];
+            })->values()->all();
+        };
+
+        $chartPeriods = [
+            '6m' => $buildSeries($months),
+            '3m' => $buildSeries($months->slice(-3)),
+        ];
+
+        $memberCollection = $users->where('role', 'member');
+        $totalMembersCount = $memberCollection->count();
+
+        $activeUserIdsFromProjects = collect($projects)
+            ->pluck('user_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id);
+
+        $activeUserIdsFromArticles = collect($articles)
+            ->pluck('user_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id);
+
+        $activeIds = $activeUserIdsFromProjects->merge($activeUserIdsFromArticles)->unique();
+
+        $activeMembersCount = $memberCollection->filter(function ($member) use ($activeIds) {
+            if (isset($member->is_active)) {
+                return (bool) $member->is_active;
+            }
+            if (!empty($member->status)) {
+                return in_array(strtolower((string) $member->status), ['active', 'aktif'], true);
+            }
+
+            return $activeIds->contains((int) $member->id);
+        })->count();
+
+        $inactiveMembersCount = max(0, $totalMembersCount - $activeMembersCount);
+        $activeMemberRate = $totalMembersCount > 0
+            ? (int) round(($activeMembersCount / $totalMembersCount) * 100)
+            : 0;
+
+        $activeMemberStats = [
+            'total_members'    => $totalMembersCount,
+            'active_members'   => $activeMembersCount,
+            'inactive_members' => $inactiveMembersCount,
+            'active_rate'      => $activeMemberRate,
+        ];
 
         return view('Dashboard.admin', compact(
             'user',
@@ -47,7 +151,9 @@ class AdminDashboardController extends Controller
             'users',
             'projects',
             'articles',
-            'messages'
+            'messages',
+            'chartPeriods',
+            'activeMemberStats'
         ));
     }
 
@@ -142,5 +248,48 @@ class AdminDashboardController extends Controller
         $user->delete();
 
         return back()->with('dashboard_success', 'Akun berhasil dihapus.');
+    }
+
+    public function replyMessage(Request $request, ContactMessage $message)
+    {
+        $this->ensureAdmin();
+
+        $validated = $request->validate([
+            'admin_reply' => ['required', 'string', 'min:2', 'max:3000'],
+        ], [
+            'admin_reply.required' => 'Isi balasan wajib diisi.',
+            'admin_reply.min'      => 'Isi balasan minimal 2 karakter.',
+            'admin_reply.max'      => 'Isi balasan maksimal 3000 karakter.',
+        ]);
+
+        $replyText = trim($validated['admin_reply']);
+        $repliedAt = now();
+
+        $message->forceFill([
+            'admin_reply' => $replyText,
+            'replied_at'  => $repliedAt,
+        ])->save();
+
+        return back()
+            ->with('dashboard_success', 'Balasan pesan berhasil disimpan.')
+            ->with('active_admin_section', 'messages')
+            ->with('replied_message_id', $message->id)
+            ->withFragment('adminContactModule');
+    }
+
+    public function destroyReply(ContactMessage $message)
+    {
+        $this->ensureAdmin();
+
+        $message->forceFill([
+            'admin_reply' => null,
+            'replied_at'  => null,
+        ])->save();
+
+        return back()
+            ->with('dashboard_success', 'Balasan pesan berhasil dihapus.')
+            ->with('active_admin_section', 'messages')
+            ->with('replied_message_id', $message->id)
+            ->withFragment('adminContactModule');
     }
 }
